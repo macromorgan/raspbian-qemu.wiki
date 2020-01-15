@@ -85,4 +85,12 @@ Now let's exit the chroot and build another image; this one will be GPT with an 
 
 Now that we're out of the chroot let's create a 16GB disk image.
 
-`sudo dd if=/dev/zero of='raspbian.img` bs=1M count=16384`
+`sudo dd if=/dev/zero of=raspbian.img bs=1M count=16384`
+
+Let's partition the image file:
+
+`sudo fdisk raspbian.img`
+
+`g` (this creates a new EFI partition table.
+
+When creating your disks, make sure you create a 256MB EFI System Partition (create the partition then change the type to 1 which is EFI System Partition) and the rest can be a Linux filesystem type.  When done, write your changes and exit.
