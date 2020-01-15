@@ -8,6 +8,7 @@ Download the Raspbian Image from the Raspberrypi Foundation
 For this tutorial, I will be using the "Raspbian with Desktop".
 
 `wget https://downloads.raspberrypi.org/raspbian_latest -O raspbian_latest.zip`
+
 `unzip raspbian_latest.zip`
 
 Step 2:
@@ -20,9 +21,68 @@ This step creates loop devices out of the image that you can mount as block devi
 Since kpartx created my devices as loop0, I will mount the Raspbian image in /mnt as follows:
 
 `sudo mount /dev/mapper/loop0p2 /mnt`
+
 `sudo mount /dev/mapper/loop0p1 /mnt/boot`
 
 Next, we need to mount some essential filesystems so we can chroot into it successfully.
-`mount -t proc proc /mnt/proc/`
-`mount --rbind /sys /mnt/sys/`
-`mount --rbind /dev /mnt/dev/`
+
+`sudo mount -t proc proc /mnt/proc/`
+
+`sudo mount --rbind /sys /mnt/sys/`
+
+`sudo mount --rbind /dev /mnt/dev/`
+
+Step 3:
+Enter the Chroot
+
+Now we enter the chroot by doing the following:
+
+`sudo chroot /mnt /bin/bash`
+
+Step 4:
+Make the image suitable for QEMU.
+
+First we delete the foundation kernel.  We'll use a different one instead anyway.  Note the lack of sudo.  We're already root here so no need.
+
+`apt purge raspberrypi-kernel`
+
+Sadly we can't purge the bootloader (even though we don't need it anymore) without making additional substantial changes to the OS.  So we'll leave it for now.
+
+Add the main Debian source so that we can use Debian's kernel for this image.
+
+`nano /etc/apt/sources.list.d/debiankernel.list`
+
+Inside this file add the following line:
+
+`deb http://deb.debian.org/debian buster main`
+
+Now add the key for Debian Buster to the apt keychain:
+
+`apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 04EE7237B7D453EC`
+
+Now let's deprioritize the hell out of the Debian repository, since aside from the kernel there is nothing there we want.
+
+`nano /etc/apt/preferences.d/Debian`
+
+Put the following into the file:
+
+`Package: *`
+
+`Pin: origin deb.debian.org`
+
+`Pin-Priority: 1`
+
+Now update the list of packages so we can pull in our kernel:
+
+`apt get update`
+
+`apt get install linux-image-armmp-lpae`
+
+Step 4:
+Now let's exit the chroot and build another image; this one will be GPT with an ESP partition.  That way, we can use TianoCore to boot instead of the Raspberry Pi firmware.
+
+`exit`
+
+Now that we're out of the chroot let's create a 16GB disk image.
+
+`sudo dd if=/dev/zero of='raspbian.img` bs=1M count=16384`
