@@ -91,6 +91,29 @@ Let's partition the image file:
 
 `sudo fdisk raspbian.img`
 
-`g` (this creates a new EFI partition table.
+First, set the partition table to "GUID" by typing the command `g`.  When creating your partitions, make sure you create a 256MB EFI System Partition (create the partition then change the type to 1 which is EFI System Partition) and the rest can be a Linux filesystem type.  When done, write your changes and exit.
 
-When creating your disks, make sure you create a 256MB EFI System Partition (create the partition then change the type to 1 which is EFI System Partition) and the rest can be a Linux filesystem type.  When done, write your changes and exit.
+Create loop devices with kpartx:
+
+`sudo kpartx -a raspbian.img`
+
+Now create your filesystems.  For the ESP partition:
+
+`sudo mkfs.vfat /dev/mapper/loop1p1`
+
+And for the root partition:
+
+`sudo mkfs.ext4 /dev/mapper/loop1p2`
+
+Lastly, let's create some mountpoints and mount our new filesystem.
+
+`mkdir /tmp/rasp`
+
+`sudo mount /dev/mapper/loop1p2 /tmp/rasp`
+
+`sudo mkdir -p /tmp/rasp/boot/efi`
+
+Step 5:
+Now that we have our GPT image ready to go, let's populate it with data so we can then chroot into it.
+
+This is the part where I fucked up...
