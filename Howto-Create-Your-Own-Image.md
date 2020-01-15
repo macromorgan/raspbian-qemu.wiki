@@ -2,7 +2,9 @@ The purpose of this wiki is to document how I created a Raspbian Desktop image t
 
 Step 1:
 Download the Raspbian Image from the Raspberrypi Foundation
+
 [Raspbian Download Page](https://www.raspberrypi.org/downloads/raspbian/)
 
 For this tutorial, I will be using the "Raspbian with Desktop".
+
 `wget https://downloads.raspberrypi.org/raspbian_latest -O raspbian_latest.zip`
