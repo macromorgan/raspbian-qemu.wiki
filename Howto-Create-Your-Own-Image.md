@@ -117,3 +117,53 @@ Step 5:
 Now that we have our GPT image ready to go, let's populate it with data so we can then chroot into it.
 
 This is the part where I fucked up...
+
+I had to restart my Raspberry Pi and remount all the directories before I could copy things.  Assume it has something to do with the pseudo-filesystems (proc/sys/dev).  When I remounted post-reboot I didn't mount those systems yet and instead just did the copy.
+
+`sudo cp -av /mnt/* /tmp/rasp/.`
+
+Now, mount your proc/dev/sys filesystems again, this time to the new image.
+
+`sudo mount -t proc /proc /tmp/rasp/proc/`
+
+`sudo mount --rbind /sys /tmp/rasp/sys/`
+
+`sudo mount --rbind /dev /tmp/rasp/dev/`
+
+And chroot into the new image again.
+
+`sudo chroot /tmp/rasp /bin/bash`
+
+Step 6:
+
+Set up Grub as the bootloader in the chroot.
+
+`apt install grub-efi-arm`
+
+Disable the OS Prober for Grub:
+
+`nano /etc/default/grub`
+
+And add the following line:
+
+`GRUB_DISABLE_OS_PROBER=true`
+
+Now install grub so that it can boot properly:
+
+`grub-install --target=arm-efi --efi-directory=/boot/efi --bootloader-id=GRUB --no-nvram`
+
+`update-grub`
+
+Step 7:
+
+Final tweaks before time to boot the new image.  First we need to get the partition UUIDs and update fstab with them. Make sure you also update the /boot folder to /boot/efi (since /boot is part of the root partition now).
+
+`blkid`
+
+`nano /etc/fstab`
+
+Lastly, disable the fbturbo since it causes problems:
+
+`mv /usr/share/X11/xorg.conf.d/99-fbturbo.conf /usr/share/X11/xorg.conf.d/99-fbturbo.conf.old`
+
+Unmount your image and load it up in QEMU now.  For reference I have included my XML for libvirt.
